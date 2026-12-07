@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load librix_tags %}
+{% block title %}Overdue books · CSAP LIBRIX{% endblock %}
+{% block page_title %}Overdue Books{% endblock %}
+{% block page_subtitle %}As of {{ today|date:"F j, Y" }}{% endblock %}
+{% block content %}
+<div class="alert alert-warning py-2 small">
+  <i class="bi bi-info-circle me-1"></i>
+  Overdue notices are sent to students automatically. Any fines follow the official CSAP library policy — CSAP LIBRIX does not calculate or invent penalties.
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Reference</th><th>Student</th><th>Book</th><th>Due date</th><th>Days overdue</th><th class="text-end">Action</th></tr></thead>
+      <tbody>
+        {% for tx in transactions %}
+          <tr>
+            <td class="small">{{ tx.reference }}</td>
+            <td class="small">{{ tx.student.display_name }}<div class="text-muted" style="font-size:.72rem;">{{ tx.student.student_id }}</div></td>
+            <td class="small">{{ tx.book.title }}</td>
+            <td class="small">{{ tx.due_date|date:"M j, Y" }}</td>
+            <td><span class="badge bg-danger">{{ tx.days_overdue }}</span></td>
+            <td class="text-end"><a href="{% url 'circulation:transaction_detail' tx.pk %}" class="btn btn-sm btn-outline-maroon">View</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4"><i class="bi bi-check2-circle me-1"></i>No overdue books. Excellent!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

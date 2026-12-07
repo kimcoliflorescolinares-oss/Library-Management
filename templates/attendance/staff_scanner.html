@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}QR scanner · CSAP LIBRIX{% endblock %}
+{% block page_title %}Student QR Scanner{% endblock %}
+{% block page_subtitle %}Scan a student's personal QR code to record time-in or time-out{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="status-pill status-{{ status.status }}"><span class="dot"></span>{{ status.label }}</span>
+          <span class="small text-muted">{{ inside_count }} student(s) inside</span>
+        </div>
+        <div class="scanner-box mb-3" id="staff-reader"></div>
+        <div id="cameraState" class="small text-muted text-center mb-3">Starting camera…</div>
+        <div class="d-flex gap-2 justify-content-center flex-wrap">
+          <button class="btn btn-maroon" id="startBtn"><i class="bi bi-camera me-1"></i>Start camera</button>
+          <button class="btn btn-outline-secondary" id="stopBtn" disabled><i class="bi bi-stop-circle me-1"></i>Stop camera</button>
+          <a href="{% url 'attendance:inside_now' %}" class="btn btn-outline-maroon">Students inside</a>
+        </div>
+        <form id="manualForm" class="mt-3">
+          <label class="form-label" for="manualToken">Or paste the student's QR payload</label>
+          <div class="input-group">
+            <input class="form-control" id="manualToken" placeholder="CSAPLIBRIX student code" autocomplete="off">
+            <button class="btn btn-outline-maroon" type="submit">Verify</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card" id="previewCard" style="display:none;">
+      <div class="card-header">Verify student identity</div>
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <span class="avatar-circle avatar-lg" id="studentInitials">--</span>
+          <div>
+            <div class="h5 mb-1" id="studentName">—</div>
+            <div class="small text-muted" id="studentMeta">—</div>
+            <div class="small text-muted" id="lastVisit">—</div>
+          </div>
+        </div>
+        <div class="alert alert-light border small mb-3">
+          Transaction to record: <span class="badge bg-maroon" style="background:var(--maroon) !important;" id="actionLabel">—</span>
+          <span class="text-muted d-block mt-1" id="insideSince"></span>
+        </div>
+        <button class="btn btn-maroon w-100" id="confirmBtn"><i class="bi bi-check2-circle me-1"></i>Confirm attendance</button>
+        <div id="confirmResult" class="mt-3"></div>
+      </div>
+    </div>
+    <div class="card" id="emptyCard">
+      <div class="empty-state">
+        <i class="bi bi-upc-scan"></i>
+        Point the camera at a student's QR code.<br>
+        <span class="small">The student's identity and expected transaction will appear here before anything is recorded.</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+(function () {
+  const csrfInput = document.querySelector("[name=csrfmiddlewaretoken]");
+  const csrf = csrfInput ? csrfInput.value : (document.cookie.match(/csrftoken=([^;]+)/) || [])[1];
+  let scanner = null, scanning = false, busy = false, pendingToken = "", lastValue = "", lastAt = 0;
+
+  function setState(text) { document.getElementById("cameraState").textContent = text; }
+
+  function preview(token) {
+    if (busy) return;
+    if (token === lastValue && Date.now() - lastAt < 5000) return;
+    lastValue = token; lastAt = Date.now(); busy = true;
+    setState("Verifying student…");
+    fetch("{% url 'attendance:staff_preview' %}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+      credentials: "same-origin",
+      body: JSON.stringify({ token: token }),
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+      .then(function (res) {
+        if (res.ok && res.data.ok) {
+          pendingToken = res.data.token;
+          document.getElementById("studentName").textContent = res.data.student.name;
+          document.getElementById("studentMeta").textContent = res.data.student.student_id + " · " +
+            res.data.student.course + " · " + res.data.student.year_level;
+          document.getElementById("studentInitials").textContent = res.data.student.photo_initial;
+          document.getElementById("actionLabel").textContent = res.data.action_label;
+          document.getElementById("insideSince").textContent = res.data.inside_since ? "Inside since " + res.data.inside_since : "";
+          document.getElementById("lastVisit").textContent = "Last visit: " + res.data.last_visit;
+          document.getElementById("confirmResult").innerHTML = "";
+          document.getElementById("previewCard").style.display = "";
+          document.getElementById("emptyCard").style.display = "none";
+          setState("Student verified. Confirm the transaction.");
+        } else {
+          document.getElementById("confirmResult").innerHTML =
+            "<div class='alert alert-danger py-2 small mb-0'>" + (res.data.message || "Invalid QR code.") + "</div>";
+          document.getElementById("previewCard").style.display = "";
+          document.getElementById("emptyCard").style.display = "none";
+          setState("Code rejected.");
+          pendingToken = "";
+        }
+      })
+      .catch(function () { setState("Network error while verifying."); })
+      .finally(function () { busy = false; });
+  }
+
+  document.getElementById("confirmBtn").addEventListener("click", function () {
+    if (!pendingToken || busy) return;
+    busy = true;
+    this.disabled = true;
+    fetch("{% url 'attendance:staff_confirm' %}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+      credentials: "same-origin",
+      body: JSON.stringify({ token: pendingToken }),
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+      .then(function (res) {
+        const box = document.getElementById("confirmResult");
+        if (res.ok && res.data.ok) {
+          box.innerHTML = "<div class='alert alert-success py-2 small mb-0'>" + res.data.message +
+            "<div class='mt-1'>Recorded at " + res.data.time + "</div></div>";
+          setState("Recorded. Ready for the next student.");
+          pendingToken = "";
+        } else {
+          box.innerHTML = "<div class='alert alert-danger py-2 small mb-0'>" + (res.data.message || "Could not record attendance.") + "</div>";
+        }
+      })
+      .catch(function () {
+        document.getElementById("confirmResult").innerHTML =
+          "<div class='alert alert-danger py-2 small mb-0'>Network error. Please try again.</div>";
+      })
+      .finally(function () { busy = false; document.getElementById("confirmBtn").disabled = false; });
+  });
+
+  function start() {
+    if (scanning) return;
+    if (!window.Html5Qrcode) { setState("Scanner library failed to load."); return; }
+    scanner = new Html5Qrcode("staff-reader");
+    scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 240, height: 240 } },
+      function (text) { preview(text.trim()); }, function () {})
+      .then(function () {
+        scanning = true;
+        document.getElementById("startBtn").disabled = true;
+        document.getElementById("stopBtn").disabled = false;
+        setState("Scanning… point at the student's QR code.");
+      }).catch(function (err) {
+        setState("Camera unavailable: " + err);
+      });
+  }
+
+  function stop() {
+    if (!scanner || !scanning) return;
+    scanner.stop().then(function () {
+      scanner.clear(); scanning = false;
+      document.getElementById("startBtn").disabled = false;
+      document.getElementById("stopBtn").disabled = true;
+      setState("Camera stopped.");
+    }).catch(function () {});
+  }
+
+  document.getElementById("startBtn").addEventListener("click", start);
+  document.getElementById("stopBtn").addEventListener("click", stop);
+  document.getElementById("manualForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+    const value = document.getElementById("manualToken").value.trim();
+    if (value) preview(value);
+  });
+  start();
+})();
+</script>
+{% endblock %}

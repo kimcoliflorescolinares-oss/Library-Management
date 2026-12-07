@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Audit logs · CSAP LIBRIX{% endblock %}
+{% block page_title %}Audit Logs{% endblock %}
+{% block page_subtitle %}Every administrative and security-relevant action{% endblock %}
+{% block content %}
+<div class="card mb-3 no-print">
+  <div class="card-body py-2">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4"><label class="form-label">Search</label>
+        <input class="form-control" name="q" value="{{ query }}" placeholder="Action, details or user"></div>
+      <div class="col-md-4"><label class="form-label">Action</label>
+        <select class="form-select" name="action"><option value="">All actions</option>
+          {% for item in actions %}<option value="{{ item }}" {% if action == item %}selected{% endif %}>{{ item }}</option>{% endfor %}
+        </select></div>
+      <div class="col-md-2 d-grid"><button class="btn btn-maroon">Filter</button></div>
+    </form>
+  </div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th><th>IP</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td class="small">{{ log.created_at|date:"M j, Y g:i:s A" }}</td>
+            <td class="small">{{ log.actor.full_name|default:"system" }}</td>
+            <td><span class="badge badge-soft-maroon">{{ log.action }}</span></td>
+            <td class="small text-muted">{{ log.target_model }}{% if log.target_id %} #{{ log.target_id }}{% endif %}</td>
+            <td class="small">{{ log.description|truncatechars:90 }}</td>
+            <td class="small text-muted">{{ log.ip_address|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No audit entries match the filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" %}
+{% endblock %}

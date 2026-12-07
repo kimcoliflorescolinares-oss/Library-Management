@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}System settings · CSAP LIBRIX{% endblock %}
+{% block page_title %}System Settings{% endblock %}
+{% block page_subtitle %}Library rules and AI configuration{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-sliders me-1"></i> Operational settings</div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="mb-3">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+            </div>
+          {% empty %}
+            <div class="alert alert-warning">No settings found. Reload this page to create defaults.</div>
+          {% endfor %}
+          <button class="btn btn-maroon" type="submit"><i class="bi bi-check2 me-1"></i>Save settings</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-stars me-1"></i> AI Library Assistant</div>
+      <div class="card-body small">
+        <p class="mb-2">The OpenAI key is read from the server environment only (<code>OPENAI_API_KEY</code>) and never reaches the browser.</p>
+        <div class="d-flex justify-content-between border-bottom py-1"><span>API key</span>
+          <span class="badge bg-{% if ai_key_configured %}success{% else %}secondary{% endif %}">{% if ai_key_configured %}Configured{% else %}Not configured{% endif %}</span>
+        </div>
+        <div class="d-flex justify-content-between py-1"><span>Model</span><span class="text-muted">{{ ai_model }}</span></div>
+        {% if not ai_key_configured %}
+          <div class="alert alert-warning py-2 mt-2 mb-0">Without a key the assistant answers from live catalog data with a clearly labelled fallback response.</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-shield-lock me-1"></i> Security notes</div>
+      <div class="card-body small text-muted">
+        <ul class="mb-0 ps-3">
+          <li>Passwords are hashed by Django's password hashers.</li>
+          <li>QR tokens are signed and revocable; entrance tokens expire.</li>
+          <li>All administrative actions are written to the audit trail.</li>
+          <li>Always serve production over HTTPS so camera access works.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

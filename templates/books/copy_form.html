@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Edit copy {{ copy.copy_code }} · CSAP LIBRIX{% endblock %}
+{% block page_title %}Edit copy {{ copy.copy_code }}{% endblock %}
+{% block page_subtitle %}{{ copy.book.title }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="mb-3">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+            </div>
+          {% endfor %}
+          <div class="d-flex gap-2">
+            <a href="{% url 'books:book_edit' copy.book_id %}" class="btn btn-outline-secondary">Cancel</a>
+            <button class="btn btn-maroon" type="submit">Save copy</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

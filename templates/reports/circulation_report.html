@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Circulation report · CSAP LIBRIX{% endblock %}
+{% block page_title %}Circulation Report{% endblock %}
+{% block page_subtitle %}{{ date_from }} to {{ date_to }} · {{ summary.total }} transaction(s){% endblock %}
+{% block content %}
+<div class="card mb-3 no-print">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-2"><label class="form-label">From</label><input class="form-control" type="date" name="date_from" value="{{ date_from }}"></div>
+      <div class="col-md-2"><label class="form-label">To</label><input class="form-control" type="date" name="date_to" value="{{ date_to }}"></div>
+      <div class="col-md-2"><label class="form-label">Date field</label>
+        <select class="form-select" name="date_field">
+          <option value="requested">Requested</option>
+          <option value="due" {% if request.GET.date_field == "due" %}selected{% endif %}>Due date</option>
+        </select></div>
+      <div class="col-md-2"><label class="form-label">Status</label>
+        <select class="form-select" name="status"><option value="">All</option>
+          {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select></div>
+      <div class="col-md-4 d-flex gap-2">
+        <button class="btn btn-maroon">Apply</button>
+        <a class="btn btn-outline-secondary" href="?export=csv&{{ request.GET.urlencode }}">CSV</a>
+        <a class="btn btn-outline-secondary" href="?export=pdf&{{ request.GET.urlencode }}">PDF</a>
+        <button class="btn btn-outline-secondary" type="button" onclick="window.print()">Print</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-label">Transactions</div><div class="stat-value">{{ summary.total }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-label">Active</div><div class="stat-value">{{ summary.active }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card accent-green"><div class="stat-label">Returned</div><div class="stat-value">{{ summary.returned }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card accent-red"><div class="stat-label">Overdue</div><div class="stat-value">{{ summary.overdue }}</div></div></div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr>{% for header in headers %}<th>{{ header }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for tx in transactions %}
+          <tr>
+            <td class="small">{{ tx.reference }}</td>
+            <td class="small">{{ tx.student.student_id }}</td>
+            <td class="small">{{ tx.student.display_name }}</td>
+            <td class="small">{{ tx.book_title }}</td>
+            <td class="small">{{ tx.get_status_display }}</td>
+            <td class="small">{{ tx.requested_at|date:"Y-m-d" }}</td>
+            <td class="small">{{ tx.borrow_date|date:"Y-m-d"|default:"—" }}</td>
+            <td class="small">{{ tx.due_date|date:"Y-m-d"|default:"—" }}</td>
+            <td class="small">{{ tx.returned_at|date:"Y-m-d"|default:"—" }}</td>
+            <td class="small">{{ tx.days_overdue }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="{{ headers|length }}" class="text-center text-muted py-4">No transactions for these filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

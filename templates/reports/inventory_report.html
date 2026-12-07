@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Inventory report · CSAP LIBRIX{% endblock %}
+{% block page_title %}Book Inventory Report{% endblock %}
+{% block page_subtitle %}{{ totals.titles }} title(s) · {{ totals.copies }} copies{% endblock %}
+{% block content %}
+<div class="card mb-3 no-print">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4"><label class="form-label">Category</label>
+        <select class="form-select" name="category"><option value="">All categories</option>
+          {% for category in categories %}<option value="{{ category.pk }}" {% if category_id == category.pk|stringformat:"s" %}selected{% endif %}>{{ category.name }}</option>{% endfor %}
+        </select></div>
+      <div class="col-md-2"><label class="form-label">Archived</label>
+        <select class="form-select" name="archived"><option value="0">Hide archived</option>
+          <option value="1" {% if request.GET.archived == "1" %}selected{% endif %}>Include archived</option></select></div>
+      <div class="col-md-6 d-flex gap-2">
+        <button class="btn btn-maroon">Apply</button>
+        <a class="btn btn-outline-secondary" href="?export=csv&{{ request.GET.urlencode }}">CSV</a>
+        <a class="btn btn-outline-secondary" href="?export=pdf&{{ request.GET.urlencode }}">PDF</a>
+        <button class="btn btn-outline-secondary" type="button" onclick="window.print()">Print</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-label">Titles</div><div class="stat-value">{{ totals.titles }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-label">Copies</div><div class="stat-value">{{ totals.copies }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card accent-green"><div class="stat-label">Available</div><div class="stat-value">{{ totals.available }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card accent-red"><div class="stat-label">Damaged / lost</div><div class="stat-value">{{ totals.damaged }}/{{ totals.lost }}</div></div></div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr>{% for header in headers %}<th>{{ header }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>{% for cell in row %}<td class="small">{{ cell }}</td>{% endfor %}</tr>
+        {% empty %}
+          <tr><td colspan="{{ headers|length }}" class="text-center text-muted py-4">No books match the filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

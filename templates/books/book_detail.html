@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load librix_tags static %}
+{% block title %}{{ book.title }} · CSAP LIBRIX{% endblock %}
+{% block page_title %}{{ book.title }}{% endblock %}
+{% block page_subtitle %}{{ book.author }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card book-detail-cover">
+      <img src="{{ book.cover_url }}" class="book-cover"
+           alt="Cover of {{ book.title }} by {{ book.author }}"
+           onerror="this.onerror=null;this.src='{% static 'images/default-book-cover.png' %}'">
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="badge badge-soft-maroon">{{ book.category.name }}</span>
+          <span class="badge {% if book.is_available %}bg-success{% else %}bg-secondary{% endif %}">
+            {{ book.available_copies }} of {{ book.total_copies }} available
+          </span>
+        </div>
+        <dl class="row small mb-0">
+          <dt class="col-5 text-muted">ISBN</dt><dd class="col-7">{{ book.isbn }}</dd>
+          <dt class="col-5 text-muted">Publisher</dt><dd class="col-7">{{ book.publisher|default:"—" }}</dd>
+          <dt class="col-5 text-muted">Year</dt><dd class="col-7">{{ book.publication_year|default:"—" }}</dd>
+          <dt class="col-5 text-muted">Shelf</dt><dd class="col-7">{{ book.shelf_location|default:"—" }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header">About this book</div>
+      <div class="card-body">
+        <p class="mb-0">{{ book.description|default:"No description was provided for this title."|linebreaksbr }}</p>
+      </div>
+    </div>
+
+    {% if user.is_student %}
+      <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-book me-1"></i> Borrow or reserve</div>
+        <div class="card-body">
+          {% if my_request %}
+            <div class="alert alert-info py-2 mb-0">
+              You already have a {{ my_request.get_status_display|lower }} request for this title
+              ({{ my_request.reference }}).
+              <a href="{% url 'circulation:my_borrowings' %}">View my borrowings</a>
+            </div>
+          {% elif my_reservation %}
+            <div class="alert alert-info py-2 mb-0">
+              You have an active reservation ({{ my_reservation.get_status_display }}).
+              <a href="{% url 'circulation:my_reservations' %}">View my reservations</a>
+            </div>
+          {% elif book.available_copies %}
+            <form method="post" action="{% url 'circulation:request_book' book.pk %}">
+              {% csrf_token %}
+              <p class="small text-muted">Submit a borrowing request. A librarian will review it and assign a copy.</p>
+              <button class="btn btn-maroon"><i class="bi bi-book me-1"></i>Request this book</button>
+            </form>
+          {% else %}
+            <p class="small text-muted">All copies are currently out. Place a reservation and you will be notified when a copy is free.</p>
+            <form method="post" action="{% url 'circulation:reserve_book' book.pk %}">
+              {% csrf_token %}
+              <button class="btn btn-maroon"><i class="bi bi-bookmark-star me-1"></i>Reserve this book</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-header"><i class="bi bi-collection me-1"></i> Copies</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Copy code</th><th>Status</th><th>Condition</th><th>Acquired</th></tr></thead>
+          <tbody>
+            {% for copy in copies %}
+              <tr>
+                <td class="small">{{ copy.copy_code }}</td>
+                <td><span class="badge bg-{{ copy.status|status_badge }}">{{ copy.get_status_display }}</span></td>
+                <td class="small">{{ copy.get_condition_display }}</td>
+                <td class="small">{{ copy.acquisition_date|date:"M j, Y"|default:"—" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-3">No physical copies registered yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% if user.is_staff_member %}
+      <div class="mt-3 d-flex gap-2">
+        <a href="{% url 'books:book_edit' book.pk %}" class="btn btn-outline-maroon btn-sm">Edit book</a>
+        <a href="{% url 'books:manage_books' %}" class="btn btn-outline-secondary btn-sm">Back to management</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Reservations report · CSAP LIBRIX{% endblock %}
+{% block page_title %}Reservation Report{% endblock %}
+{% block page_subtitle %}{{ reservations|length }} record(s){% endblock %}
+{% block content %}
+<div class="card mb-3 no-print">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4"><label class="form-label">Status</label>
+        <select class="form-select" name="status"><option value="">All statuses</option>
+          {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select></div>
+      <div class="col-md-6 d-flex gap-2">
+        <button class="btn btn-maroon">Apply</button>
+        <a class="btn btn-outline-secondary" href="?export=csv&{{ request.GET.urlencode }}">CSV</a>
+        <a class="btn btn-outline-secondary" href="?export=pdf&{{ request.GET.urlencode }}">PDF</a>
+        <button class="btn btn-outline-secondary" type="button" onclick="window.print()">Print</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr>{% for header in headers %}<th>{{ header }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for reservation in reservations %}
+          <tr>
+            <td class="small">{{ reservation.book.title }}</td>
+            <td class="small">{{ reservation.student.display_name }}</td>
+            <td class="small">{{ reservation.student.student_id }}</td>
+            <td class="small">{{ reservation.get_status_display }}</td>
+            <td class="small">{{ reservation.reserved_at|date:"Y-m-d" }}</td>
+            <td class="small">{{ reservation.expires_at|date:"Y-m-d"|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="{{ headers|length }}" class="text-center text-muted py-4">No reservations found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

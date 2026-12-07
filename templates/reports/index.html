@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Reports · CSAP LIBRIX{% endblock %}
+{% block page_title %}Reports &amp; Analytics{% endblock %}
+{% block page_subtitle %}Printable and downloadable reports from live records{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-label">Visits today</div><div class="stat-value">{{ counts.attendance_today }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-label">Borrowed now</div><div class="stat-value">{{ counts.borrowed }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card accent-red"><div class="stat-label">Overdue</div><div class="stat-value">{{ counts.overdue }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card accent-gold"><div class="stat-label">Titles</div><div class="stat-value">{{ counts.titles }}</div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-md-6 col-xl-3">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="stat-icon mb-2"><i class="bi bi-person-check"></i></div>
+        <h2 class="h6">Attendance report</h2>
+        <p class="small text-muted">Daily, weekly or monthly visits with course and scanning-method breakdown.</p>
+        <a href="{% url 'reports:attendance' %}" class="btn btn-sm btn-maroon">Open report</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="stat-icon mb-2"><i class="bi bi-journals"></i></div>
+        <h2 class="h6">Book inventory</h2>
+        <p class="small text-muted">Titles, copies, availability, damaged and lost items by category.</p>
+        <a href="{% url 'reports:inventory' %}" class="btn btn-sm btn-maroon">Open report</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="stat-icon mb-2"><i class="bi bi-arrow-left-right"></i></div>
+        <h2 class="h6">Circulation</h2>
+        <p class="small text-muted">Borrowing history, returns and overdue tracking by date range.</p>
+        <a href="{% url 'reports:circulation' %}" class="btn btn-sm btn-maroon">Open report</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="stat-icon mb-2"><i class="bi bi-bookmark-star"></i></div>
+        <h2 class="h6">Reservations</h2>
+        <p class="small text-muted">Active, ready, fulfilled and expired holds with expiry dates.</p>
+        <a href="{% url 'reports:reservations' %}" class="btn btn-sm btn-maroon">Open report</a>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="alert alert-light border mt-3 small">
+  <i class="bi bi-printer me-1 text-maroon"></i>
+  Every report can be exported to PDF or CSV, or printed directly from the browser using the Print button inside each report.
+</div>
+{% endblock %}

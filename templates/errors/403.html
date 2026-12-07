@@ -1,0 +1,14 @@
+{% extends "base_public.html" %}
+{% load static %}
+{% block title %}Access denied · CSAP LIBRIX{% endblock %}
+{% block body %}
+<div class="auth-shell">
+  <div class="auth-card text-center">
+    <div class="auth-head"><img src="{% static 'images/csap-logo.png' %}" alt="CSAP logo" class="brand-logo"><h1>Access denied</h1><p>Error 403</p></div>
+    <div class="auth-body">
+      <p class="mb-4">Your account does not have permission to open this page.</p>
+      <a href="{% url 'core:dashboard' %}" class="btn btn-maroon w-100">Back to my dashboard</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

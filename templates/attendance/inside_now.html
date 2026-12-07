@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load librix_tags %}
+{% block title %}Inside the library · CSAP LIBRIX{% endblock %}
+{% block page_title %}Currently Inside the Library{% endblock %}
+{% block page_subtitle %}{{ count }} student(s) checked in{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="stat-card accent-green"><div class="stat-label">Inside now</div><div class="stat-value">{{ count }}</div><div class="stat-note">{{ status.label }} · {{ status.message }}</div></div>
+  </div>
+  <div class="col-md-8 d-flex align-items-end gap-2">
+    <a href="{% url 'attendance:staff_scanner' %}" class="btn btn-maroon"><i class="bi bi-upc-scan me-1"></i>Scan a student</a>
+    <a href="{% url 'attendance:attendance_list' %}" class="btn btn-outline-maroon">All records</a>
+  </div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Student</th><th>Student ID</th><th>Course</th><th>Time in</th><th>Scanned by</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for visit in visits %}
+          <tr>
+            <td class="small fw-semibold">{{ visit.student.display_name }}</td>
+            <td class="small">{{ visit.student.student_id }}</td>
+            <td class="small">{{ visit.student.course.code|default:"—" }}</td>
+            <td class="small">{{ visit.time_in|date:"g:i A" }}</td>
+            <td class="small">{% if visit.scanned_by_in %}{{ visit.scanned_by_in.display_name }}{% else %}Student mobile scan{% endif %}</td>
+            <td><span class="badge bg-{{ visit.status|status_badge }}">{{ visit.get_status_display }}</span></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">Nobody is inside the library right now.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

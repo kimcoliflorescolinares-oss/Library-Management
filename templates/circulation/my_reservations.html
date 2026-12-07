@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load librix_tags %}
+{% block title %}My reservations · CSAP LIBRIX{% endblock %}
+{% block page_title %}My Reservations{% endblock %}
+{% block page_subtitle %}Holds for books that are currently out{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Book</th><th>Reserved</th><th>Expires</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for reservation in reservations %}
+          <tr>
+            <td class="small fw-semibold">{{ reservation.book.title }}<div class="text-muted" style="font-size:.72rem;">{{ reservation.book.author }}</div></td>
+            <td class="small">{{ reservation.reserved_at|date:"M j, Y g:i A" }}</td>
+            <td class="small">{{ reservation.expires_at|date:"M j, Y g:i A"|default:"—" }}</td>
+            <td><span class="badge bg-{{ reservation.status|status_badge }}">{{ reservation.get_status_display }}</span></td>
+            <td class="text-end">
+              {% if reservation.status == "pending" or reservation.status == "ready" %}
+                <form method="post" action="{% url 'circulation:cancel_my_reservation' reservation.pk %}">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-danger" data-confirm="Cancel this reservation?">Cancel</button>
+                </form>
+              {% else %}
+                <span class="text-muted small">—</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No reservations. Reserve a title when all copies are borrowed.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

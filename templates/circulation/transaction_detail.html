@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load librix_tags %}
+{% block title %}{{ tx.reference }} · CSAP LIBRIX{% endblock %}
+{% block page_title %}Transaction {{ tx.reference }}{% endblock %}
+{% block page_subtitle %}{{ tx.book.title }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">Summary</div>
+      <div class="card-body">
+        <dl class="row small mb-0">
+          <dt class="col-5 text-muted">Status</dt>
+          <dd class="col-7"><span class="badge bg-{{ tx.status|status_badge }}">{{ tx.get_status_display }}</span></dd>
+          <dt class="col-5 text-muted">Student</dt><dd class="col-7">{{ tx.student.full_name }}<div class="text-muted">{{ tx.student.student_id }} · {{ tx.student.course.name|default:"—" }}</div></dd>
+          <dt class="col-5 text-muted">Book</dt><dd class="col-7">{{ tx.book.title }}</dd>
+          <dt class="col-5 text-muted">Requested</dt><dd class="col-7">{{ tx.requested_at|date:"M j, Y g:i A" }}</dd>
+          <dt class="col-5 text-muted">Reviewed by</dt><dd class="col-7">{{ tx.reviewed_by.display_name|default:"—" }}</dd>
+          <dt class="col-5 text-muted">Borrowed</dt><dd class="col-7">{{ tx.borrow_date|date:"M j, Y"|default:"—" }}</dd>
+          <dt class="col-5 text-muted">Due date</dt><dd class="col-7">{{ tx.due_date|date:"M j, Y"|default:"—" }}</dd>
+          <dt class="col-5 text-muted">Returned</dt><dd class="col-7">{{ tx.returned_at|date:"M j, Y g:i A"|default:"—" }}</dd>
+          {% if tx.rejection_reason %}
+            <dt class="col-5 text-muted">Rejection reason</dt><dd class="col-7 text-danger">{{ tx.rejection_reason }}</dd>
+          {% endif %}
+          {% if tx.notes %}<dt class="col-5 text-muted">Notes</dt><dd class="col-7">{{ tx.notes }}</dd>{% endif %}
+        </dl>
+      </div>
+      {% if tx.status == "requested" %}
+        <div class="card-body border-top d-flex gap-2">
+          <form method="post" action="{% url 'circulation:approve' tx.pk %}" class="flex-fill">{% csrf_token %}
+            <button class="btn btn-maroon w-100" {% if not tx.book.available_copies %}disabled{% endif %}>Approve request</button>
+          </form>
+          <form method="post" action="{% url 'circulation:reject' tx.pk %}" class="flex-fill">
+            {% csrf_token %}
+            <input type="hidden" name="reason" value="Rejected at the circulation desk">
+            <button class="btn btn-outline-danger w-100" data-confirm="Reject this request?">Reject</button>
+          </form>
+        </div>
+      {% elif tx.status == "active" %}
+        <div class="card-body border-top">
+          <form method="post" action="{% url 'circulation:return_loan' tx.pk %}">
+            {% csrf_token %}
+            <label class="form-label">Return condition</label>
+            <select class="form-select mb-2" name="condition">
+              <option value="good">Good</option><option value="new">New</option>
+              <option value="fair">Fair</option><option value="poor">Poor / damaged</option>
+            </select>
+            <button class="btn btn-maroon w-100" data-confirm="Record the return?">Record return</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header">Assigned copies</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Copy</th><th>Returned</th><th>Condition</th></tr></thead>
+          <tbody>
+            {% for item in items %}
+              <tr>
+                <td class="small">{{ item.copy.copy_code }}</td>
+                <td class="small">{{ item.returned_at|date:"M j, Y g:i A"|default:"—" }}</td>
+                <td class="small">{{ item.get_return_condition_display|default:"—" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-center text-muted py-3">No copy assigned yet (approval pending).</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% if available_copies %}
+      <div class="card mt-3">
+        <div class="card-header">Available copies of this title</div>
+        <div class="card-body d-flex flex-wrap gap-2">
+          {% for copy in available_copies %}<span class="badge badge-soft-maroon">{{ copy.copy_code }}</span>{% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

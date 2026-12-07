@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load librix_tags %}
+{% block title %}Notifications · CSAP LIBRIX{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block page_subtitle %}{{ unread }} unread{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+  <form method="get" class="d-flex gap-2">
+    <select class="form-select" name="kind" onchange="this.form.submit()">
+      <option value="">All types</option>
+      {% for value, label in kinds %}<option value="{{ value }}" {% if kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </form>
+  <form method="post" action="{% url 'notifications:mark_all_read' %}">
+    {% csrf_token %}
+    <button class="btn btn-outline-maroon btn-sm"><i class="bi bi-check2-all me-1"></i>Mark all as read</button>
+  </form>
+</div>
+<div class="card">
+  <div class="list-group list-group-flush">
+    {% for note in notifications %}
+      <div class="list-group-item d-flex gap-3 align-items-start {% if not note.is_read %}bg-light{% endif %}">
+        <span class="avatar-circle" style="width:34px;height:34px;font-size:.8rem;">
+          <i class="bi bi-{% if note.kind == 'borrow' %}book{% elif note.kind == 'account' %}person{% elif note.kind == 'reservation' %}bookmark-star{% elif note.kind == 'overdue' %}exclamation-triangle{% else %}bell{% endif %}"></i>
+        </span>
+        <div class="flex-grow-1">
+          <div class="d-flex justify-content-between gap-2">
+            <span class="fw-semibold small">{{ note.title }}</span>
+            <span class="text-muted" style="font-size:.72rem;">{{ note.created_at|date:"M j, Y g:i A" }}</span>
+          </div>
+          <div class="small text-muted">{{ note.message }}</div>
+          <div class="mt-1 d-flex gap-2">
+            <span class="badge badge-soft-maroon">{{ note.get_kind_display }}</span>
+            {% if not note.is_read %}
+              <form method="post" action="{% url 'notifications:mark_read' note.pk %}">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-link p-0 text-decoration-none" style="font-size:.75rem;">Mark as read</button>
+              </form>
+            {% endif %}
+            {% if note.link %}<a class="btn btn-sm btn-link p-0 text-decoration-none" style="font-size:.75rem;" href="{{ note.link }}">Open</a>{% endif %}
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="empty-state"><i class="bi bi-bell-slash"></i>You have no notifications.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

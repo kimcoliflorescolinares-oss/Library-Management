@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Library hours · CSAP LIBRIX{% endblock %}
+{% block page_title %}Library Operating Hours{% endblock %}
+{% block page_subtitle %}Philippine Standard Time · Asia/Manila{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7">{% include "includes/status_card.html" %}</div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-megaphone me-1"></i> Announcements</div>
+      <div class="list-group list-group-flush">
+        {% for item in announcements %}
+          <div class="list-group-item">
+            <div class="fw-semibold small">{{ item.title }}</div>
+            <div class="small text-muted">{{ item.message|truncatewords:22 }}</div>
+          </div>
+        {% empty %}
+          <div class="empty-state py-3"><i class="bi bi-megaphone"></i>No announcements.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-calendar-week me-1"></i> Weekly schedule</span>
+        {% if user.is_administrator %}<a href="{% url 'schedules:schedule_manage_list' %}" class="btn btn-sm btn-outline-maroon">Edit schedule</a>{% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Day</th><th>Morning</th><th>Lunch break</th><th>Afternoon</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for schedule in schedules %}
+              <tr>
+                <td class="small fw-semibold">{{ schedule.get_day_of_week_display }}</td>
+                {% if schedule.is_open %}
+                  <td class="small">{{ schedule.morning_start|time:"g:i A" }} – {{ schedule.morning_end|time:"g:i A" }}</td>
+                  <td class="small">{{ schedule.morning_end|time:"g:i A" }} – {{ schedule.afternoon_start|time:"g:i A" }}</td>
+                  <td class="small">{{ schedule.afternoon_start|time:"g:i A" }} – {{ schedule.afternoon_end|time:"g:i A" }}</td>
+                  <td><span class="badge bg-success">Open</span></td>
+                {% else %}
+                  <td class="small text-muted" colspan="3">No library service</td>
+                  <td><span class="badge bg-secondary">Closed</span></td>
+                {% endif %}
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-3">Schedule not configured. Run <code>seed_csap</code>.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-body small text-muted">
+        Total service: 8 hours per open day (8:00 AM – 12:00 NN and 1:00 PM – 5:00 PM), excluding the one-hour lunch break.
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-calendar-x me-1"></i> Holidays &amp; closures</span>
+        {% if user.is_administrator %}<a href="{% url 'schedules:holiday_list' %}" class="btn btn-sm btn-outline-maroon">Manage</a>{% endif %}
+      </div>
+      <div class="list-group list-group-flush">
+        {% for holiday in holidays %}
+          <div class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <div class="small fw-semibold">{{ holiday.name }}</div>
+              <div class="text-muted" style="font-size:.74rem;">{{ holiday.date|date:"l, F j, Y" }}</div>
+            </div>
+            <span class="badge {% if holiday.is_closed %}bg-secondary{% else %}bg-info{% endif %}">{{ holiday.get_kind_display }}</span>
+          </div>
+        {% empty %}
+          <div class="empty-state py-3"><i class="bi bi-calendar-check"></i>No upcoming holidays or closures.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

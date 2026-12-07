@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}AI Library Assistant · CSAP LIBRIX{% endblock %}
+{% block page_title %}AI Library Assistant{% endblock %}
+{% block page_subtitle %}Answers grounded in the live CSAP LIBRIX catalog{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-stars me-1"></i> Ask about books, availability or procedures</span>
+        <form method="post" action="{% url 'ai_assistant:clear_chat' %}">
+          {% csrf_token %}
+          <button class="btn btn-sm btn-outline-secondary" {% if not session %}disabled{% endif %} data-confirm="Clear this conversation?">Clear</button>
+        </form>
+      </div>
+      <div class="card-body">
+        <div class="chat-window mb-3" id="chatWindow">
+          {% if not messages %}
+            <div class="text-center text-muted py-5">
+              <img src="{% static 'images/csap-logo.png' %}" alt="CSAP logo" width="56" height="56" class="mb-2"><br>
+              <div class="fw-semibold">Good day! How can I help you in the library?</div>
+              <div class="small mt-2">Try: “Do you have any nursing books?”, “When is the library open?”, “How many copies of Noli Me Tangere are available?”</div>
+            </div>
+          {% endif %}
+          {% for message in messages %}
+            <div class="d-flex {% if message.role == 'user' %}justify-content-end{% endif %}">
+              <div class="chat-bubble {% if message.role == 'user' %}chat-user{% else %}chat-assistant{% endif %}">
+                {{ message.content }}
+                <div class="chat-meta">
+                  {{ message.created_at|date:"M j, g:i A" }}
+                  {% if message.role == 'assistant' %}
+                    · {% if message.ai_generated %}<span class="text-success">AI answer</span>{% else %}<span class="text-warning">Catalog fallback (AI offline)</span>{% endif %}
+                    {% if message.used_catalog %} · grounded in catalog{% endif %}
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+        <form method="post" action="{% url 'ai_assistant:send_message' %}">
+          {% csrf_token %}
+          <div class="input-group">
+            <input class="form-control" name="question" maxlength="500" required
+                   placeholder="Ask the library assistant…" autocomplete="off" autofocus>
+            <button class="btn btn-maroon"><i class="bi bi-send me-1"></i>Send</button>
+          </div>
+        </form>
+        <div class="d-flex justify-content-between mt-2 small text-muted">
+          <span>{{ usage }} of {{ limit }} questions used today</span>
+          <span>{% if ai_configured %}OpenAI service connected{% else %}AI service not configured — catalog fallback only{% endif %}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-lightbulb me-1"></i> What I can answer</div>
+      <div class="card-body small text-muted">
+        <ul class="ps-3 mb-0">
+          <li>Whether a title is in the catalog and how many copies are free</li>
+          <li>Books by author, subject or your course</li>
+          <li>Library hours, lunch break and current status</li>
+          <li>Borrowing, returning and reservation procedures</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-shield-check me-1"></i> Privacy</div>
+      <div class="card-body small text-muted mb-0">
+        Only your question and matching catalog details are sent to the AI service. Other students' records are never shared.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const window_ = document.getElementById("chatWindow");
+if (window_) { window_.scrollTop = window_.scrollHeight; }
+</script>
+{% endblock %}

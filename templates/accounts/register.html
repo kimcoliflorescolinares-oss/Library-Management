@@ -1,0 +1,84 @@
+{% extends "base_public.html" %}
+{% load static %}
+{% block title %}Student registration · CSAP LIBRIX{% endblock %}
+{% block body %}
+<div class="auth-shell py-4">
+  <div class="auth-card wide">
+    <div class="auth-head py-3">
+      <img src="{% static 'images/csap-logo.png' %}" alt="Colegio de San Antonio de Padua official logo" class="brand-logo" style="width:72px;height:72px;">
+      <h1 style="font-size:1.3rem;">Student Registration</h1>
+      <p>CSAP LIBRIX library account</p>
+    </div>
+    <div class="auth-body">
+      {% include "includes/messages.html" %}
+      <div class="alert alert-info py-2 small">
+        <i class="bi bi-info-circle me-1"></i>
+        Your account must be approved by a librarian or administrator before you can sign in.
+      </div>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2 small">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>
+        {% endif %}
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="{{ form.student_id.id_for_label }}">Student ID <span class="text-danger">*</span></label>
+            {{ form.student_id }}
+            {% for e in form.student_id.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="{{ form.email.id_for_label }}">Email address <span class="text-danger">*</span></label>
+            {{ form.email }}
+            {% for e in form.email.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="{{ form.first_name.id_for_label }}">First name <span class="text-danger">*</span></label>
+            {{ form.first_name }}
+            {% for e in form.first_name.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="{{ form.middle_name.id_for_label }}">Middle name</label>
+            {{ form.middle_name }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="{{ form.last_name.id_for_label }}">Last name <span class="text-danger">*</span></label>
+            {{ form.last_name }}
+            {% for e in form.last_name.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="{{ form.contact_number.id_for_label }}">Contact number <span class="text-danger">*</span></label>
+            {{ form.contact_number }}
+            {% for e in form.contact_number.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="{{ form.year_level.id_for_label }}">Year level <span class="text-danger">*</span></label>
+            {{ form.year_level }}
+            {% for e in form.year_level.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="{{ form.course.id_for_label }}">Select your course <span class="text-danger">*</span></label>
+            {{ form.course }}
+            {% for e in form.course.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+            <div class="form-text">{{ courses|length }} course(s) available.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="{{ form.password1.id_for_label }}">Password <span class="text-danger">*</span></label>
+            {{ form.password1 }}
+            {% for e in form.password1.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="{{ form.password2.id_for_label }}">Confirm password <span class="text-danger">*</span></label>
+            {{ form.password2 }}
+            {% for e in form.password2.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 justify-content-between mt-4">
+          <a href="{% url 'accounts:login' %}" class="btn btn-outline-secondary">Back to sign in</a>
+          <button class="btn btn-maroon" type="submit"><i class="bi bi-check2-circle me-1"></i>Submit registration</button>
+        </div>
+      </form>
+    </div>
+    <div class="auth-foot">Powered by CSAP LIBRIX · Colegio de San Antonio de Padua</div>
+  </div>
+</div>
+{% endblock %}

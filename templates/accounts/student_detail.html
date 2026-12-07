@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load librix_tags %}
+{% block title %}{{ student.display_name }} · CSAP LIBRIX{% endblock %}
+{% block page_title %}{{ student.full_name }}{% endblock %}
+{% block page_subtitle %}{{ student.student_id }} · {{ student.course.name|default:"No course" }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body text-center">
+        <span class="avatar-circle avatar-lg mx-auto mb-3">{{ student|initials }}</span>
+        <h2 class="h5">{{ student.full_name }}</h2>
+        <div class="small text-muted">{{ student.email }}</div>
+        <div class="mt-2 d-flex justify-content-center gap-1 flex-wrap">
+          <span class="badge bg-{{ student.approval_status|status_badge }}">{{ student.get_approval_status_display }}</span>
+          <span class="badge {% if student.is_active %}bg-success{% else %}bg-secondary{% endif %}">{{ student.is_active|yesno:"Active,Inactive" }}</span>
+        </div>
+        <hr>
+        <dl class="row small text-start mb-0">
+          <dt class="col-5 text-muted">Student ID</dt><dd class="col-7">{{ student.student_id }}</dd>
+          <dt class="col-5 text-muted">Course</dt><dd class="col-7">{{ student.course.name|default:"—" }}</dd>
+          <dt class="col-5 text-muted">Year level</dt><dd class="col-7">{{ student.get_year_level_display|default:"—" }}</dd>
+          <dt class="col-5 text-muted">Contact</dt><dd class="col-7">{{ student.contact_number|default:"—" }}</dd>
+          <dt class="col-5 text-muted">Registered</dt><dd class="col-7">{{ student.created_at|date:"M j, Y" }}</dd>
+          <dt class="col-5 text-muted">QR credential</dt>
+          <dd class="col-7">{% if qr and qr.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Not issued</span>{% endif %}</dd>
+        </dl>
+      </div>
+      {% if user.is_administrator %}
+        <div class="card-body border-top">
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'accounts:student_edit' student.pk %}" class="btn btn-sm btn-outline-maroon flex-fill">Edit record</a>
+            <form method="post" action="{% url 'accounts:student_toggle' student.pk %}" class="flex-fill">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-{% if student.is_active %}danger{% else %}success{% endif %} w-100"
+                      data-confirm="{% if student.is_active %}Deactivate{% else %}Activate{% endif %} this account?">
+                {% if student.is_active %}Deactivate{% else %}Activate{% endif %}
+              </button>
+            </form>
+          </div>
+          {% if student.approval_status != "approved" %}
+            <form method="post" action="{% url 'accounts:student_approve' student.pk %}" class="mt-2">{% csrf_token %}
+              <button class="btn btn-sm btn-maroon w-100">Approve registration</button>
+            </form>
+          {% endif %}
+          {% if student.approval_status == "pending" %}
+            <form method="post" action="{% url 'accounts:student_reject' student.pk %}" class="mt-2">
+              {% csrf_token %}
+              <input class="form-control form-control-sm mb-2" name="reason" placeholder="Reason for rejection">
+              <button class="btn btn-sm btn-outline-danger w-100" data-confirm="Reject this registration?">Reject registration</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-clock-history me-1"></i> Attendance history</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Date</th><th>In</th><th>Out</th><th>Duration</th><th>Method</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for record in attendance %}
+              <tr>
+                <td class="small">{{ record.date|date:"M j, Y" }}</td>
+                <td class="small">{{ record.time_in|date:"g:i A" }}</td>
+                <td class="small">{{ record.time_out|date:"g:i A"|default:"—" }}</td>
+                <td class="small">{{ record.duration_display }}</td>
+                <td class="small">{{ record.get_time_in_method_display }}</td>
+                <td><span class="badge bg-{{ record.status|status_badge }}">{{ record.get_status_display }}</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center text-muted py-3">No attendance records.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-header"><i class="bi bi-book me-1"></i> Borrowing history</div>
+          <div class="list-group list-group-flush">
+            {% for tx in borrowings %}
+              <div class="list-group-item py-2">
+                <div class="d-flex justify-content-between">
+                  <span class="small fw-semibold">{{ tx.book.title }}</span>
+                  <span class="badge bg-{{ tx.status|status_badge }}">{{ tx.get_status_display }}</span>
+                </div>
+                <div class="text-muted" style="font-size:.72rem;">{{ tx.reference }} · due {{ tx.due_date|date:"M j, Y"|default:"—" }}</div>
+              </div>
+            {% empty %}
+              <div class="empty-state py-3"><i class="bi bi-book"></i>No borrowing records.</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-header"><i class="bi bi-bookmark-star me-1"></i> Reservations</div>
+          <div class="list-group list-group-flush">
+            {% for reservation in reservations %}
+              <div class="list-group-item py-2">
+                <div class="d-flex justify-content-between">
+                  <span class="small fw-semibold">{{ reservation.book.title }}</span>
+                  <span class="badge bg-{{ reservation.status|status_badge }}">{{ reservation.get_status_display }}</span>
+                </div>
+                <div class="text-muted" style="font-size:.72rem;">Reserved {{ reservation.reserved_at|date:"M j, Y" }}</div>
+              </div>
+            {% empty %}
+              <div class="empty-state py-3"><i class="bi bi-bookmark"></i>No reservations.</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Announcements · CSAP LIBRIX{% endblock %}
+{% block page_title %}Announcements{% endblock %}
+{% block page_subtitle %}Publish library notices to students and staff{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Title</th><th>Audience</th><th>Published</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+            {% for item in announcements %}
+              <tr>
+                <td class="small fw-semibold">{{ item.title }}<div class="text-muted" style="font-size:.72rem;">{{ item.message|truncatechars:70 }}</div></td>
+                <td class="small">{{ item.get_audience_display }}</td>
+                <td class="small">{{ item.created_at|date:"M j, Y" }}</td>
+                <td>{% if item.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Hidden</span>{% endif %}</td>
+                <td class="text-end">
+                  <form method="post" action="{% url 'notifications:announcement_toggle' item.pk %}">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-outline-maroon">{% if item.is_active %}Hide{% else %}Publish{% endif %}</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No announcements yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-megaphone me-1"></i> New announcement</div>
+      <div class="card-body">
+        <form method="post" action="{% url 'notifications:announcement_create' %}">
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="mb-3">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+            </div>
+          {% endfor %}
+          <button class="btn btn-maroon w-100"><i class="bi bi-send me-1"></i>Publish &amp; notify</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

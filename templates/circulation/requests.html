@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load librix_tags %}
+{% block title %}Borrow requests · CSAP LIBRIX{% endblock %}
+{% block page_title %}Borrowing Requests{% endblock %}
+{% block page_subtitle %}{{ transactions|length }} record(s){% if pending_count %} · {{ pending_count }} pending{% endif %}{% endblock %}
+{% block content %}
+<div class="card mb-3">
+  <div class="card-body py-2">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label">Search</label>
+        <input class="form-control" name="q" value="{{ query }}" placeholder="Reference, student or book">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Status</label>
+        <select class="form-select" name="status">
+          {% for value, label in statuses %}
+            <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-grid"><button class="btn btn-maroon">Filter</button></div>
+    </form>
+  </div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Reference</th><th>Student</th><th>Book</th><th>Requested</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for tx in transactions %}
+          <tr>
+            <td class="small">{{ tx.reference }}</td>
+            <td class="small">{{ tx.student.display_name }}<div class="text-muted" style="font-size:.72rem;">{{ tx.student.student_id }} · {{ tx.student.course.code|default:"—" }}</div></td>
+            <td class="small">{{ tx.book.title }}<div class="text-muted" style="font-size:.72rem;">{{ tx.book.available_copies }} available</div></td>
+            <td class="small">{{ tx.requested_at|date:"M j, Y g:i A" }}</td>
+            <td><span class="badge bg-{{ tx.status|status_badge }}">{{ tx.get_status_display }}</span></td>
+            <td class="text-end">
+              <a href="{% url 'circulation:transaction_detail' tx.pk %}" class="btn btn-sm btn-outline-secondary">View</a>
+              {% if tx.status == "requested" %}
+                <form method="post" action="{% url 'circulation:approve' tx.pk %}" class="d-inline">{% csrf_token %}
+                  <button class="btn btn-sm btn-maroon" {% if not tx.book.available_copies %}disabled title="No copy available"{% endif %}>Approve</button>
+                </form>
+                <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#reject{{ tx.pk }}">Reject</button>
+                <div class="modal fade" id="reject{{ tx.pk }}" tabindex="-1">
+                  <form class="modal-dialog modal-dialog-centered" method="post" action="{% url 'circulation:reject' tx.pk %}">
+                    {% csrf_token %}
+                    <div class="modal-content text-start">
+                      <div class="modal-header"><h5 class="modal-title fs-6">Reject request {{ tx.reference }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                      <div class="modal-body">
+                        <label class="form-label">Reason (sent to the student)</label>
+                        <input class="form-control" name="reason" maxlength="255" placeholder="e.g. Title reserved for another class">
+                      </div>
+                      <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button class="btn btn-danger btn-sm" type="submit">Reject request</button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No requests for this filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load librix_tags %}
+{% block title %}Attendance report · CSAP LIBRIX{% endblock %}
+{% block page_title %}Attendance Report{% endblock %}
+{% block page_subtitle %}{{ date_from }} to {{ date_to }} · {{ summary.total }} visit(s){% endblock %}
+{% block content %}
+<div class="card mb-3 no-print">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-2"><label class="form-label">From</label><input class="form-control" type="date" name="date_from" value="{{ date_from }}"></div>
+      <div class="col-md-2"><label class="form-label">To</label><input class="form-control" type="date" name="date_to" value="{{ date_to }}"></div>
+      <div class="col-md-3"><label class="form-label">Course</label>
+        <select class="form-select" name="course"><option value="">All courses</option>
+          {% for course in courses %}<option value="{{ course.pk }}" {% if course_id == course.pk|stringformat:"s" %}selected{% endif %}>{{ course.name }}</option>{% endfor %}
+        </select></div>
+      <div class="col-md-2"><label class="form-label">Status</label>
+        <select class="form-select" name="status"><option value="">All</option>
+          {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select></div>
+      <div class="col-md-3 d-flex gap-2">
+        <button class="btn btn-maroon">Apply</button>
+        <a class="btn btn-outline-secondary" href="?export=csv&{{ request.GET.urlencode }}">CSV</a>
+        <a class="btn btn-outline-secondary" href="?export=pdf&{{ request.GET.urlencode }}">PDF</a>
+        <button class="btn btn-outline-secondary" type="button" onclick="window.print()">Print</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-4 col-md-3"><div class="stat-card"><div class="stat-label">Visits</div><div class="stat-value">{{ summary.total }}</div></div></div>
+  <div class="col-4 col-md-3"><div class="stat-card accent-green"><div class="stat-label">Currently inside</div><div class="stat-value">{{ summary.inside }}</div></div></div>
+  <div class="col-4 col-md-3"><div class="stat-card accent-gold"><div class="stat-label">Mobile scans</div><div class="stat-value">{{ summary.mobile }}</div></div></div>
+  <div class="col-4 col-md-3"><div class="stat-card"><div class="stat-label">Staff scans</div><div class="stat-value">{{ summary.staff }}</div></div></div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr>{% for header in headers %}<th>{{ header }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>{% for cell in row %}<td class="small">{{ cell }}</td>{% endfor %}</tr>
+        {% empty %}
+          <tr><td colspan="{{ headers|length }}" class="text-center text-muted py-4">No attendance records for these filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

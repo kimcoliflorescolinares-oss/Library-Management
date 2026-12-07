@@ -1,0 +1,14 @@
+{% extends "base_public.html" %}
+{% load static %}
+{% block title %}Page not found · CSAP LIBRIX{% endblock %}
+{% block body %}
+<div class="auth-shell">
+  <div class="auth-card text-center">
+    <div class="auth-head"><img src="{% static 'images/csap-logo.png' %}" alt="CSAP logo" class="brand-logo"><h1>Page not found</h1><p>Error 404</p></div>
+    <div class="auth-body">
+      <p class="mb-4">The page you are looking for does not exist or was moved.</p>
+      <a href="{% url 'home' %}" class="btn btn-maroon w-100">Back to homepage</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

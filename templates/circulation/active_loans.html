@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load librix_tags %}
+{% block title %}Borrowed books · CSAP LIBRIX{% endblock %}
+{% block page_title %}Borrowed Books{% endblock %}
+{% block page_subtitle %}{{ page_obj.paginator.count }} active loan(s){% endblock %}
+{% block content %}
+<div class="card mb-3">
+  <div class="card-body py-2">
+    <form method="get" class="d-flex gap-2">
+      <input class="form-control" name="q" value="{{ query }}" placeholder="Search reference, student or book">
+      <button class="btn btn-maroon"><i class="bi bi-search"></i></button>
+    </form>
+  </div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Reference</th><th>Student</th><th>Book / copy</th><th>Borrowed</th><th>Due</th><th class="text-end">Record return</th></tr></thead>
+      <tbody>
+        {% for tx in transactions %}
+          <tr>
+            <td class="small">{{ tx.reference }}</td>
+            <td class="small">{{ tx.student.display_name }}<div class="text-muted" style="font-size:.72rem;">{{ tx.student.student_id }}</div></td>
+            <td class="small">{{ tx.book.title }}
+              <div class="text-muted" style="font-size:.72rem;">
+                {% for item in tx.items.all %}{% if not item.returned_at %}{{ item.copy.copy_code }}{% endif %}{% endfor %}
+              </div>
+            </td>
+            <td class="small">{{ tx.borrow_date|date:"M j, Y" }}</td>
+            <td class="small {% if tx.is_overdue %}text-danger fw-bold{% endif %}">{{ tx.due_date|date:"M j, Y" }}
+              {% if tx.is_overdue %}<div style="font-size:.7rem;">{{ tx.days_overdue }} day(s) late</div>{% endif %}
+            </td>
+            <td class="text-end">
+              <form method="post" action="{% url 'circulation:return_loan' tx.pk %}" class="d-flex gap-1 justify-content-end">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <select class="form-select form-select-sm" name="condition" style="width:120px;" aria-label="Return condition">
+                  <option value="good">Good</option>
+                  <option value="new">New</option>
+                  <option value="fair">Fair</option>
+                  <option value="poor">Poor / damaged</option>
+                </select>
+                <button class="btn btn-sm btn-maroon" data-confirm="Record this book as returned?">Return</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No active loans.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" %}
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base_public.html" %}
+{% load static %}
+{% block title %}Sign in · CSAP LIBRIX{% endblock %}
+{% block body %}
+<div class="auth-shell">
+  <div class="auth-card">
+    <div class="auth-head">
+      <img src="{% static 'images/csap-logo.png' %}" alt="Colegio de San Antonio de Padua official logo" class="brand-logo">
+      <h1>CSAP LIBRIX</h1>
+      <p>Library Management System</p>
+      <div class="mt-2 small" style="color:rgba(255,255,255,.65);">Colegio de San Antonio de Padua</div>
+    </div>
+    <div class="auth-body">
+      {% include "includes/messages.html" %}
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.username.id_for_label }}">Username or student ID</label>
+          {{ form.username }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>
+          {{ form.password }}
+        </div>
+        {% if form.errors %}
+          <div class="alert alert-danger py-2 small">
+            {% for field in form %}{% for error in field.errors %}<div>{{ error }}</div>{% endfor %}{% endfor %}
+            {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+          </div>
+        {% endif %}
+        <button class="btn btn-maroon w-100 btn-lg" type="submit">
+          <i class="bi bi-box-arrow-in-right me-2"></i>Sign in
+        </button>
+      </form>
+      <hr class="my-4">
+      <div class="d-grid gap-2">
+        <a href="{% url 'accounts:register' %}" class="btn btn-outline-maroon">
+          <i class="bi bi-person-plus me-2"></i>Student registration
+        </a>
+        <a href="{% url 'home' %}" class="btn btn-link btn-sm text-decoration-none">
+          <i class="bi bi-arrow-left me-1"></i>Back to homepage
+        </a>
+      </div>
+    </div>
+    <div class="auth-foot">
+      <div class="d-flex align-items-center justify-content-center gap-2 mb-1">
+        <img src="{% static 'images/csap-logo.png' %}" alt="" width="18" height="18">
+        <span>Guinsay, Danao City, Philippines</span>
+      </div>
+      <span>Library open 8:00 AM – 12:00 NN · 1:00 PM – 5:00 PM</span>
+    </div>
+  </div>
+</div>
+{% endblock %}

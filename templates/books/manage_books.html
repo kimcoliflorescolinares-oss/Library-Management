@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Manage books · CSAP LIBRIX{% endblock %}
+{% block page_title %}Manage Books{% endblock %}
+{% block page_subtitle %}{{ books|length }} title(s){% if archived %} · archived{% endif %}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 justify-content-between mb-3">
+  <form method="get" class="d-flex gap-2">
+    <input class="form-control" name="q" value="{{ query }}" placeholder="Search title, author or ISBN">
+    {% if archived %}<input type="hidden" name="archived" value="1">{% endif %}
+    <button class="btn btn-outline-maroon"><i class="bi bi-search"></i></button>
+  </form>
+  <div class="d-flex gap-2">
+    <a href="{% url 'books:manage_books' %}{% if not archived %}?archived=1{% endif %}" class="btn btn-outline-secondary">
+      {% if archived %}Active books{% else %}Archived books{% endif %}
+    </a>
+    <a href="{% url 'books:book_create' %}" class="btn btn-maroon"><i class="bi bi-plus-lg me-1"></i>Add book</a>
+  </div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Title</th><th>Author</th><th>ISBN</th><th>Category</th><th>Copies</th><th>Available</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for book in books %}
+          <tr>
+            <td class="small fw-semibold">
+              <div class="d-flex align-items-center gap-2">
+                <img src="{{ book.cover_url }}" class="book-cover-thumb"
+                     alt="Cover of {{ book.title }}" loading="lazy"
+                     onerror="this.onerror=null;this.src='{% static 'images/default-book-cover.png' %}'">
+                <span>{{ book.title }}</span>
+              </div>
+            </td>
+            <td class="small">{{ book.author }}</td>
+            <td class="small">{{ book.isbn }}</td>
+            <td class="small">{{ book.category.name }}</td>
+            <td class="small">{{ book.total_copies }}</td>
+            <td><span class="badge {% if book.available_copies %}bg-success{% else %}bg-secondary{% endif %}">{{ book.available_copies }}</span></td>
+            <td class="text-end">
+              <a href="{% url 'books:book_detail' book.pk %}" class="btn btn-sm btn-outline-secondary">View</a>
+              <a href="{% url 'books:book_edit' book.pk %}" class="btn btn-sm btn-outline-maroon">Edit</a>
+              <form method="post" action="{% url 'books:book_archive' book.pk %}" class="d-inline">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-{% if book.is_archived %}success{% else %}danger{% endif %}"
+                        data-confirm="{% if book.is_archived %}Restore{% else %}Archive{% endif %} this book?">
+                  {% if book.is_archived %}Restore{% else %}Archive{% endif %}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No books found. Add the first title to start building the collection.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

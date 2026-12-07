@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load librix_tags %}
+{% block title %}Librarians · CSAP LIBRIX{% endblock %}
+{% block page_title %}Staff Accounts{% endblock %}
+{% block page_subtitle %}Librarians and administrators{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-end mb-3">
+  <a href="{% url 'accounts:staff_create' %}" class="btn btn-maroon"><i class="bi bi-person-plus me-1"></i>Create librarian account</a>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for member in staff %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <span class="avatar-circle" style="width:32px;height:32px;font-size:.72rem;">{{ member|initials }}</span>
+                <span class="small fw-semibold">{{ member.full_name }}</span>
+              </div>
+            </td>
+            <td class="small">{{ member.username }}</td>
+            <td class="small">{{ member.email }}</td>
+            <td><span class="badge badge-soft-maroon">{{ member.get_role_display }}</span></td>
+            <td>{% if member.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}</td>
+            <td class="text-end">
+              {% if member.role == "librarian" %}
+                <form method="post" action="{% url 'accounts:staff_toggle' member.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-{% if member.is_active %}danger{% else %}success{% endif %}"
+                          data-confirm="{% if member.is_active %}Deactivate{% else %}Activate{% endif %} {{ member.username }}?">
+                    {% if member.is_active %}Deactivate{% else %}Activate{% endif %}
+                  </button>
+                </form>
+              {% else %}
+                <span class="text-muted small">Managed in Django admin</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No staff accounts yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load librix_tags %}
+{% block title %}My borrowings · CSAP LIBRIX{% endblock %}
+{% block page_title %}My Borrowings{% endblock %}
+{% block page_subtitle %}{{ active|length }} active loan(s){% endblock %}
+{% block content %}
+<div class="card mb-3">
+  <div class="card-header"><i class="bi bi-book me-1"></i> Active loans</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Book</th><th>Reference</th><th>Borrowed</th><th>Due date</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for tx in active %}
+          <tr>
+            <td class="small fw-semibold">{{ tx.book.title }}<div class="text-muted" style="font-size:.72rem;">{{ tx.book.author }}</div></td>
+            <td class="small">{{ tx.reference }}</td>
+            <td class="small">{{ tx.borrow_date|date:"M j, Y" }}</td>
+            <td class="small {% if tx.is_overdue %}text-danger fw-bold{% endif %}">{{ tx.due_date|date:"M j, Y" }}</td>
+            <td>
+              {% if tx.is_overdue %}<span class="badge bg-danger">Overdue by {{ tx.days_overdue }} day(s)</span>
+              {% else %}<span class="badge bg-primary">On loan</span>{% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No active loans. <a href="{% url 'books:catalog' %}">Browse the catalog</a>.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header"><i class="bi bi-clock-history me-1"></i> All borrowing requests</div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Reference</th><th>Book</th><th>Requested</th><th>Due / Returned</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for tx in transactions %}
+          <tr>
+            <td class="small">{{ tx.reference }}</td>
+            <td class="small">{{ tx.book.title }}</td>
+            <td class="small">{{ tx.requested_at|date:"M j, Y g:i A" }}</td>
+            <td class="small">
+              {% if tx.returned_at %}Returned {{ tx.returned_at|date:"M j, Y" }}
+              {% elif tx.due_date %}Due {{ tx.due_date|date:"M j, Y" }}
+              {% else %}—{% endif %}
+            </td>
+            <td><span class="badge bg-{{ tx.status|status_badge }}">{{ tx.get_status_display }}</span>
+              {% if tx.rejection_reason %}<div class="text-danger" style="font-size:.7rem;">{{ tx.rejection_reason }}</div>{% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-3">No borrowing history yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load librix_tags %}
+{% block title %}My profile · CSAP LIBRIX{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block page_subtitle %}{{ user.get_role_display }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body text-center">
+        <span class="avatar-circle avatar-lg mx-auto mb-3">{{ user|initials }}</span>
+        <h2 class="h5 mb-1">{{ user.full_name }}</h2>
+        <div class="small text-muted mb-2">{{ user.email }}</div>
+        <span class="badge badge-soft-maroon">{{ user.get_role_display }}</span>
+        <span class="badge bg-{{ user.approval_status|status_badge }}">{{ user.get_approval_status_display }}</span>
+        <hr>
+        <dl class="row small mb-0 text-start">
+          <dt class="col-5 text-muted">Username</dt><dd class="col-7">{{ user.username }}</dd>
+          {% if user.student_id %}
+            <dt class="col-5 text-muted">Student ID</dt><dd class="col-7">{{ user.student_id }}</dd>
+            <dt class="col-5 text-muted">Course</dt><dd class="col-7">{{ user.course.name|default:"—" }}</dd>
+            <dt class="col-5 text-muted">Year level</dt><dd class="col-7">{{ user.get_year_level_display|default:"—" }}</dd>
+          {% endif %}
+          <dt class="col-5 text-muted">Contact</dt><dd class="col-7">{{ user.contact_number|default:"—" }}</dd>
+          <dt class="col-5 text-muted">Member since</dt><dd class="col-7">{{ user.created_at|date:"M j, Y" }}</dd>
+          {% if attendance_count is not None %}
+            <dt class="col-5 text-muted">Library visits</dt><dd class="col-7">{{ attendance_count }}</dd>
+          {% endif %}
+        </dl>
+      </div>
+    </div>
+    {% if user.is_student %}
+      <div class="card mt-3">
+        <div class="card-body">
+          <a href="{% url 'attendance:my_qr' %}" class="btn btn-maroon w-100 mb-2"><i class="bi bi-qr-code me-1"></i>My QR code</a>
+          <a href="{% url 'circulation:my_borrowings' %}" class="btn btn-outline-maroon w-100"><i class="bi bi-book me-1"></i>My borrowings</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-person-gear me-1"></i> Edit my details</div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="row g-3">
+            {% for field in form %}
+              <div class="col-md-6">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+              </div>
+            {% endfor %}
+          </div>
+          <button class="btn btn-maroon mt-3" type="submit"><i class="bi bi-check2 me-1"></i>Save changes</button>
+        </form>
+      </div>
+    </div>
+    <div class="card mt-3">
+      <div class="card-header"><i class="bi bi-shield-lock me-1"></i> Password</div>
+      <div class="card-body small text-muted">
+        Passwords are stored using Django's salted hashing. To change your password, ask the library administrator to reset it from the Django admin site.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base_public.html" %}
+{% load static %}
+{% block title %}Server error · CSAP LIBRIX{% endblock %}
+{% block body %}
+<div class="auth-shell">
+  <div class="auth-card text-center">
+    <div class="auth-head"><img src="{% static 'images/csap-logo.png' %}" alt="CSAP logo" class="brand-logo"><h1>Something went wrong</h1><p>Error 500</p></div>
+    <div class="auth-body">
+      <p class="mb-4">The library system encountered an unexpected error. Please try again, or contact the library administrator.</p>
+      <a href="{% url 'home' %}" class="btn btn-maroon w-100">Back to homepage</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

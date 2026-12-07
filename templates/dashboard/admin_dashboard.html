@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% load librix_tags %}
+{% block title %}Administrator dashboard · CSAP LIBRIX{% endblock %}
+{% block page_title %}Administrator Dashboard{% endblock %}
+{% block page_subtitle %}System-wide overview of CSAP LIBRIX{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-xl-4">
+    {% include "includes/status_card.html" %}
+  </div>
+  <div class="col-xl-8">
+    <div class="row g-3">
+      <div class="col-6 col-md-4">
+        <div class="stat-card">
+          <div class="stat-label">Total students</div>
+          <div class="stat-value">{{ stats.students }}</div>
+          <div class="stat-note">{{ stats.students_active }} active &amp; approved</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="stat-card accent-gold">
+          <div class="stat-label">Librarians</div>
+          <div class="stat-value">{{ stats.librarians }}</div>
+          <div class="stat-note">Staff accounts</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="stat-card accent-green">
+          <div class="stat-label">Books</div>
+          <div class="stat-value">{{ stats.books }}</div>
+          <div class="stat-note">{{ stats.copies }} physical copies</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="stat-card accent-green">
+          <div class="stat-label">Available copies</div>
+          <div class="stat-value">{{ stats.available_copies }}</div>
+          <div class="stat-note">Ready to borrow</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="stat-card">
+          <div class="stat-label">Borrowed</div>
+          <div class="stat-value">{{ stats.borrowed }}</div>
+          <div class="stat-note">{{ stats.overdue }} overdue</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="stat-card accent-amber">
+          <div class="stat-label">Visitors today</div>
+          <div class="stat-value">{{ stats.visitors_today }}</div>
+          <div class="stat-note">{{ stats.inside }} inside now</div>
+        </div>
+      </div>
+    </div>
+    <div class="row g-3 mt-0">
+      <div class="col-md-4">
+        <a href="{% url 'accounts:student_list' %}?status=pending" class="text-decoration-none">
+          <div class="stat-card accent-amber">
+            <div class="stat-label">Pending registrations</div>
+            <div class="stat-value">{{ stats.pending_registrations }}</div>
+            <div class="stat-note">Review student accounts <i class="bi bi-arrow-right"></i></div>
+          </div>
+        </a>
+      </div>
+      <div class="col-md-4">
+        <a href="{% url 'circulation:request_list' %}" class="text-decoration-none">
+          <div class="stat-card accent-amber">
+            <div class="stat-label">Borrowing requests</div>
+            <div class="stat-value">{{ stats.pending_requests }}</div>
+            <div class="stat-note">Awaiting review <i class="bi bi-arrow-right"></i></div>
+          </div>
+        </a>
+      </div>
+      <div class="col-md-4">
+        <a href="{% url 'circulation:overdue' %}" class="text-decoration-none">
+          <div class="stat-card accent-red">
+            <div class="stat-label">Overdue</div>
+            <div class="stat-value">{{ stats.overdue }}</div>
+            <div class="stat-note">Follow up with students <i class="bi bi-arrow-right"></i></div>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-bar-chart-line me-1"></i> Attendance — last 14 days</span>
+        <a href="{% url 'reports:attendance' %}" class="btn btn-sm btn-outline-maroon">Report</a>
+      </div>
+      <div class="card-body"><canvas id="attendanceChart" height="110"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-pie-chart me-1"></i> Course distribution</div>
+      <div class="card-body"><canvas id="courseChart" height="200"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-graph-up me-1"></i> Borrowing activity — 30 days</div>
+      <div class="card-body"><canvas id="borrowChart" height="130"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-person-check me-1"></i> Pending registrations</div>
+      <div class="list-group list-group-flush">
+        {% for student in pending_students %}
+          <div class="list-group-item d-flex justify-content-between align-items-center gap-2">
+            <div>
+              <div class="fw-semibold small">{{ student.full_name }}</div>
+              <div class="text-muted" style="font-size:.75rem;">{{ student.student_id }} · {{ student.course.name|default:"No course" }}</div>
+            </div>
+            <div class="d-flex gap-1">
+              <form method="post" action="{% url 'accounts:student_approve' student.pk %}">{% csrf_token %}
+                <button class="btn btn-sm btn-maroon">Approve</button>
+              </form>
+              <a href="{% url 'accounts:student_detail' student.pk %}" class="btn btn-sm btn-outline-secondary">View</a>
+            </div>
+          </div>
+        {% empty %}
+          <div class="empty-state"><i class="bi bi-check2-circle"></i>No pending registrations.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-clock-history me-1"></i> Recent attendance</div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+          <thead><tr><th>Student</th><th>Course</th><th>In</th><th>Out</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for record in recent_attendance %}
+              <tr>
+                <td>{{ record.student.display_name }}</td>
+                <td class="small text-muted">{{ record.student.course.code|default:"—" }}</td>
+                <td class="small">{{ record.time_in|date:"M j, g:i A" }}</td>
+                <td class="small">{{ record.time_out|date:"g:i A"|default:"—" }}</td>
+                <td><span class="badge bg-{{ record.status|status_badge }}">{{ record.get_status_display }}</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-3">No attendance records yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-arrow-left-right me-1"></i> Recent transactions</div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+          <thead><tr><th>Reference</th><th>Student</th><th>Book</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for tx in recent_transactions %}
+              <tr>
+                <td class="small">{{ tx.reference }}</td>
+                <td class="small">{{ tx.student.display_name }}</td>
+                <td class="small text-truncate" style="max-width:150px;">{{ tx.book.title }}</td>
+                <td><span class="badge bg-{{ tx.status|status_badge }}">{{ tx.get_status_display }}</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-3">No transactions yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">
+        <span><i class="bi bi-journal-text me-1"></i> Recent system activity</span>
+        <a href="{% url 'audit:audit_list' %}" class="btn btn-sm btn-outline-maroon">Audit logs</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>When</th><th>Action</th><th>Actor</th><th>Details</th></tr></thead>
+          <tbody>
+            {% for log in recent_activity %}
+              <tr>
+                <td class="small text-muted">{{ log.created_at|date:"M j, g:i A" }}</td>
+                <td><span class="badge badge-soft-maroon">{{ log.action }}</span></td>
+                <td class="small">{{ log.actor.display_name|default:"system" }}</td>
+                <td class="small text-muted">{{ log.description|truncatechars:70 }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-3">No activity yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const maroon = "#800000", gold = "#D4AF37";
+new Chart(document.getElementById("attendanceChart"), {
+  type: "line",
+  data: {
+    labels: {{ attendance_labels|safe }},
+    datasets: [{
+      label: "Library visits", data: {{ attendance_series|safe }},
+      borderColor: maroon, backgroundColor: "rgba(128,0,0,.10)", fill: true, tension: .35, pointRadius: 2
+    }]
+  },
+  options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+});
+new Chart(document.getElementById("courseChart"), {
+  type: "doughnut",
+  data: {
+    labels: {{ course_labels|safe }},
+    datasets: [{ data: {{ course_series|safe }},
+      backgroundColor: ["#800000","#A52A2A","#D4AF37","#500000","#B5651D","#8B4513","#3B0000","#C9A227","#6B1A1A"] }]
+  },
+  options: { plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } } } }
+});
+new Chart(document.getElementById("borrowChart"), {
+  type: "bar",
+  data: {
+    labels: {{ borrow_labels|safe }},
+    datasets: [{ label: "Borrowing transactions", data: {{ borrow_series|safe }}, backgroundColor: gold }]
+  },
+  options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+});
+</script>
+{% endblock %}

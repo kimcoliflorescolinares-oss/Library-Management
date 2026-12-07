@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Edit schedule · CSAP LIBRIX{% endblock %}
+{% block page_title %}{{ schedule.get_day_of_week_display }} Schedule{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger py-2 small">{{ form.non_field_errors }}</div>{% endif %}
+          <div class="form-check form-switch mb-3">
+            {{ form.is_open }}
+            <label class="form-check-label" for="{{ form.is_open.id_for_label }}">Library open on this day</label>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="{{ form.morning_start.id_for_label }}">Morning start</label>
+              {{ form.morning_start }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="{{ form.morning_end.id_for_label }}">Morning end (lunch start)</label>
+              {{ form.morning_end }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="{{ form.afternoon_start.id_for_label }}">Afternoon start (lunch end)</label>
+              {{ form.afternoon_start }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="{{ form.afternoon_end.id_for_label }}">Afternoon end (closing)</label>
+              {{ form.afternoon_end }}
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="{{ form.notes.id_for_label }}">Notes</label>
+              {{ form.notes }}
+            </div>
+          </div>
+          <div class="alert alert-info small py-2 mt-3">
+            The library status, countdown and QR attendance checks all use this schedule with Asia/Manila time.
+          </div>
+          <div class="d-flex gap-2">
+            <a href="{% url 'schedules:schedule_manage_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            <button class="btn btn-maroon" type="submit">Save schedule</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

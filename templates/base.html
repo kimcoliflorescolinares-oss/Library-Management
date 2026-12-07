@@ -1,0 +1,162 @@
+{% load static librix_tags %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CSAP LIBRIX — Library Management System of Colegio de San Antonio de Padua">
+  <title>{% block title %}CSAP LIBRIX{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{% static 'images/csap-logo.png' %}">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{% static 'css/librix.css' %}" rel="stylesheet">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+<div id="librix-loader">
+  <img src="{% static 'images/csap-logo.png' %}" alt="CSAP logo">
+  <div class="fw-bold" style="letter-spacing:.16em;">CSAP LIBRIX</div>
+  <div class="spinner-border" role="status"></div>
+</div>
+
+<aside class="app-sidebar">
+  <div class="sidebar-brand">
+    <img src="{% static 'images/csap-logo.png' %}" alt="Colegio de San Antonio de Padua logo" class="brand-logo">
+    <div>
+      <div class="brand-name">CSAP LIBRIX</div>
+      <div class="brand-sub">Library System</div>
+    </div>
+  </div>
+  <div class="sidebar-role">{{ user.get_role_display }}</div>
+  <nav class="sidebar-nav">
+    {% if user.is_administrator %}
+      <a href="{% url 'core:admin_dashboard' %}" class="{% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}"><i class="bi bi-speedometer2"></i> Dashboard</a>
+      <a href="{% url 'accounts:student_list' %}"><i class="bi bi-people"></i> Students
+        {% if pending_registrations %}<span class="badge bg-warning text-dark nav-badge">{{ pending_registrations }}</span>{% endif %}</a>
+      <a href="{% url 'accounts:staff_list' %}"><i class="bi bi-person-badge"></i> Librarians</a>
+      <a href="{% url 'courses:course_list' %}"><i class="bi bi-mortarboard"></i> Courses</a>
+      <div class="sidebar-role">Library</div>
+      <a href="{% url 'books:catalog' %}"><i class="bi bi-journal-bookmark"></i> Catalog</a>
+      <a href="{% url 'books:manage_books' %}"><i class="bi bi-journals"></i> Manage books</a>
+      <a href="{% url 'books:category_list' %}"><i class="bi bi-tags"></i> Categories</a>
+      <a href="{% url 'circulation:request_list' %}"><i class="bi bi-inbox"></i> Borrow requests
+        {% if pending_requests %}<span class="badge bg-warning text-dark nav-badge">{{ pending_requests }}</span>{% endif %}</a>
+      <a href="{% url 'circulation:active_loans' %}"><i class="bi bi-arrow-left-right"></i> Borrowed books</a>
+      <a href="{% url 'circulation:overdue' %}"><i class="bi bi-exclamation-triangle"></i> Overdue</a>
+      <a href="{% url 'circulation:reservation_list' %}"><i class="bi bi-bookmark-star"></i> Reservations</a>
+      <div class="sidebar-role">Attendance</div>
+      <a href="{% url 'attendance:staff_scanner' %}"><i class="bi bi-upc-scan"></i> QR scanner</a>
+      <a href="{% url 'attendance:entrance_qr' %}"><i class="bi bi-qr-code"></i> Entrance QR</a>
+      <a href="{% url 'attendance:inside_now' %}"><i class="bi bi-person-walking"></i> Inside library</a>
+      <a href="{% url 'attendance:attendance_list' %}"><i class="bi bi-clock-history"></i> Attendance records</a>
+      <a href="{% url 'attendance:scan_logs' %}"><i class="bi bi-shield-check"></i> Scan logs</a>
+      <div class="sidebar-role">Administration</div>
+      <a href="{% url 'schedules:schedule_manage_list' %}"><i class="bi bi-calendar-week"></i> Library hours</a>
+      <a href="{% url 'schedules:holiday_list' %}"><i class="bi bi-calendar-x"></i> Holidays</a>
+      <a href="{% url 'reports:index' %}"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
+      <a href="{% url 'audit:audit_list' %}"><i class="bi bi-journal-text"></i> Audit logs</a>
+      <a href="{% url 'notifications:announcement_list' %}"><i class="bi bi-megaphone"></i> Announcements</a>
+      <a href="{% url 'core:system_settings' %}"><i class="bi bi-sliders"></i> System settings</a>
+      <a href="{% url 'core:backups' %}"><i class="bi bi-database-down"></i> Backup &amp; restore</a>
+    {% elif user.is_librarian %}
+      <a href="{% url 'core:librarian_dashboard' %}" class="{% if request.resolver_match.url_name == 'librarian_dashboard' %}active{% endif %}"><i class="bi bi-speedometer2"></i> Dashboard</a>
+      <div class="sidebar-role">Attendance</div>
+      <a href="{% url 'attendance:staff_scanner' %}"><i class="bi bi-upc-scan"></i> Scan student QR</a>
+      <a href="{% url 'attendance:entrance_qr' %}"><i class="bi bi-qr-code"></i> Entrance QR</a>
+      <a href="{% url 'attendance:inside_now' %}"><i class="bi bi-person-walking"></i> Inside library</a>
+      <a href="{% url 'attendance:attendance_list' %}"><i class="bi bi-clock-history"></i> Attendance records</a>
+      <div class="sidebar-role">Circulation</div>
+      <a href="{% url 'circulation:request_list' %}"><i class="bi bi-inbox"></i> Borrow requests</a>
+      <a href="{% url 'circulation:active_loans' %}"><i class="bi bi-arrow-left-right"></i> Borrowed books</a>
+      <a href="{% url 'circulation:overdue' %}"><i class="bi bi-exclamation-triangle"></i> Overdue</a>
+      <a href="{% url 'circulation:reservation_list' %}"><i class="bi bi-bookmark-star"></i> Reservations</a>
+      <div class="sidebar-role">Catalog</div>
+      <a href="{% url 'books:catalog' %}"><i class="bi bi-journal-bookmark"></i> Browse catalog</a>
+      <a href="{% url 'books:manage_books' %}"><i class="bi bi-journals"></i> Manage books</a>
+      <a href="{% url 'books:category_list' %}"><i class="bi bi-tags"></i> Categories</a>
+      <a href="{% url 'accounts:student_list' %}"><i class="bi bi-people"></i> Students</a>
+      <div class="sidebar-role">Library</div>
+      <a href="{% url 'reports:index' %}"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
+      <a href="{% url 'schedules:schedule_public' %}"><i class="bi bi-clock"></i> Library hours</a>
+      <a href="{% url 'notifications:list' %}"><i class="bi bi-bell"></i> Notifications</a>
+    {% else %}
+      <a href="{% url 'core:student_dashboard' %}" class="{% if request.resolver_match.url_name == 'student_dashboard' %}active{% endif %}"><i class="bi bi-house-door"></i> My dashboard</a>
+      <a href="{% url 'books:catalog' %}"><i class="bi bi-journal-bookmark"></i> Book catalog</a>
+      <a href="{% url 'circulation:my_borrowings' %}"><i class="bi bi-book"></i> My borrowings</a>
+      <a href="{% url 'circulation:my_reservations' %}"><i class="bi bi-bookmark-star"></i> My reservations</a>
+      <div class="sidebar-role">Attendance</div>
+      <a href="{% url 'attendance:my_qr' %}"><i class="bi bi-qr-code"></i> My QR code</a>
+      <a href="{% url 'attendance:mobile_scan' %}"><i class="bi bi-camera"></i> Scan to attend</a>
+      <a href="{% url 'attendance:my_history' %}"><i class="bi bi-clock-history"></i> My attendance</a>
+      <div class="sidebar-role">Assistant</div>
+      <a href="{% url 'ai_assistant:assistant' %}"><i class="bi bi-stars"></i> AI Library Assistant</a>
+      <a href="{% url 'notifications:list' %}"><i class="bi bi-bell"></i> Notifications
+        {% if unread_notifications %}<span class="badge bg-light text-dark nav-badge">{{ unread_notifications }}</span>{% endif %}</a>
+      <a href="{% url 'accounts:profile' %}"><i class="bi bi-person-circle"></i> My profile</a>
+    {% endif %}
+  </nav>
+  <div class="sidebar-foot">
+    <div class="d-flex align-items-center gap-2">
+      <img src="{% static 'images/csap-logo.png' %}" alt="" width="20" height="20">
+      <span>Colegio de San Antonio de Padua</span>
+    </div>
+  </div>
+</aside>
+<div class="sidebar-backdrop"></div>
+
+<div class="app-main">
+  <header class="app-topbar">
+    <button class="btn btn-sm btn-outline-maroon d-lg-none" id="sidebarToggle" type="button" aria-label="Toggle menu">
+      <i class="bi bi-list"></i>
+    </button>
+    <div class="me-auto">
+      <h1 class="topbar-title">{% block page_title %}Dashboard{% endblock %}</h1>
+      <div class="topbar-sub">{% block page_subtitle %}Colegio de San Antonio de Padua{% endblock %}</div>
+    </div>
+    {% if library_status %}
+      <span class="status-pill status-{{ library_status.status }}" title="{{ library_status.message }}">
+        <span class="dot"></span>{{ library_status.label }}
+      </span>
+    {% endif %}
+    <div class="position-relative">
+      <a href="{% url 'notifications:list' %}" class="btn btn-sm btn-light position-relative" aria-label="Notifications">
+        <i class="bi bi-bell"></i>
+        {% if unread_notifications %}<span class="badge rounded-pill bg-danger position-absolute top-0 start-100 translate-middle">{{ unread_notifications }}</span>{% endif %}
+      </a>
+    </div>
+    <div class="dropdown">
+      <button class="btn btn-sm btn-light dropdown-toggle d-flex align-items-center gap-2" data-bs-toggle="dropdown" type="button">
+        <span class="avatar-circle" style="width:28px;height:28px;font-size:.72rem;">{{ user|initials }}</span>
+        <span class="d-none d-md-inline">{{ user.display_name }}</span>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+        <li><span class="dropdown-item-text small text-muted">{{ user.get_role_display }}{% if user.student_id %} · {{ user.student_id }}{% endif %}</span></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person me-2"></i>My profile</a></li>
+        <li><a class="dropdown-item" href="{% url 'schedules:schedule_public' %}"><i class="bi bi-clock me-2"></i>Library hours</a></li>
+        <li><hr class="dropdown-divider"></li>
+        <li>
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button class="dropdown-item text-danger" type="submit"><i class="bi bi-box-arrow-right me-2"></i>Sign out</button>
+          </form>
+        </li>
+      </ul>
+    </div>
+  </header>
+
+  <main class="app-content">
+    {% include "includes/messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="app-footer d-flex flex-wrap gap-2 justify-content-between">
+    <span>© {% now "Y" %} CSAP LIBRIX · Colegio de San Antonio de Padua, Guinsay, Danao City</span>
+    <span>Library hours: 8:00 AM – 5:00 PM · Lunch break 12:00 NN – 1:00 PM</span>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/librix.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

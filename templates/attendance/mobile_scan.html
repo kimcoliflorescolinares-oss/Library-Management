@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Scan attendance · CSAP LIBRIX{% endblock %}
+{% block page_title %}QR Attendance{% endblock %}
+{% block page_subtitle %}Scan the entrance QR code to time in or time out{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <div>
+            <div class="fw-semibold">Library is currently</div>
+            <span class="status-pill status-{{ status.status }}"><span class="dot"></span>{{ status.label }}</span>
+          </div>
+          <div class="small text-muted text-end">
+            {{ status.morning_range.0 }}–{{ status.morning_range.1 }}<br>
+            {{ status.afternoon_range.0 }}–{{ status.afternoon_range.1 }}
+          </div>
+        </div>
+
+        <div id="alertBox"></div>
+
+        <div class="scanner-box mb-3" id="reader"></div>
+        <div id="cameraState" class="small text-muted text-center mb-3">Starting camera…</div>
+
+        <div id="resultCard" class="d-none">
+          <div class="alert" id="resultAlert" role="alert"></div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 justify-content-center">
+          <button class="btn btn-maroon" id="startBtn"><i class="bi bi-camera me-1"></i>Start camera</button>
+          <button class="btn btn-outline-secondary" id="stopBtn" disabled><i class="bi bi-stop-circle me-1"></i>Stop camera</button>
+          <a href="{% url 'attendance:my_history' %}" class="btn btn-outline-maroon">My history</a>
+        </div>
+
+        <hr>
+        <details class="small">
+          <summary class="text-muted">Camera not available? Use the code shown at the entrance</summary>
+          <form id="manualForm" class="mt-2">
+            <label class="form-label" for="manualToken">Entrance code</label>
+            <div class="input-group">
+              <input class="form-control" id="manualToken" placeholder="Paste the library entrance code" autocomplete="off">
+              <button class="btn btn-outline-maroon" type="submit">Submit</button>
+            </div>
+            <div class="form-text">The entrance code changes every {{ ttl }} seconds; only the code currently displayed at the library door works.</div>
+          </form>
+        </details>
+        <div class="small text-muted mt-3">
+          <i class="bi bi-shield-check me-1"></i>
+          The library server validates the code, your account, and the schedule. Your phone's clock is never trusted.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+(function () {
+  const csrf = document.querySelector("[name=csrfmiddlewaretoken]") ? document.querySelector("[name=csrfmiddlewaretoken]").value : (document.cookie.match(/csrftoken=([^;]+)/) || [])[1];
+  let scanner = null, scanning = false, busy = false, lastValue = "", lastAt = 0;
+
+  function showResult(ok, text, detail) {
+    const card = document.getElementById("resultCard");
+    const alert = document.getElementById("resultAlert");
+    card.classList.remove("d-none");
+    alert.className = "alert alert-" + (ok ? "success" : "danger");
+    alert.innerHTML = "<div class='fw-bold mb-1'>" + (ok ? "Attendance recorded" : "Scan not accepted") + "</div><div>" + text + "</div>" +
+      (detail ? "<div class='small mt-1'>" + detail + "</div>" : "");
+    alert.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function submitToken(token) {
+    if (busy || !token) return;
+    const now = Date.now();
+    if (token === lastValue && now - lastAt < 6000) return;
+    lastValue = token; lastAt = now; busy = true;
+    document.getElementById("cameraState").textContent = "Validating with the library server…";
+    fetch("{% url 'attendance:verify_scan' %}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+      credentials: "same-origin",
+      body: JSON.stringify({ token: token }),
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+      .then(function (res) {
+        if (res.ok && res.data.ok) {
+          showResult(true, res.data.message, "Recorded at " + res.data.time +
+            (res.data.duration ? " · visit duration " + res.data.duration : ""));
+          if (navigator.vibrate) navigator.vibrate(120);
+          setTimeout(function () { window.location.href = "{% url 'attendance:my_history' %}"; }, 2600);
+        } else {
+          showResult(false, res.data.message || "The code could not be verified.");
+        }
+      })
+      .catch(function () { showResult(false, "Network error. Please try again."); })
+      .finally(function () { busy = false; document.getElementById("cameraState").textContent = scanning ? "Scanning… point the camera at the entrance QR code." : "Camera stopped."; });
+  }
+
+  function start() {
+    if (scanning) return;
+    if (!window.Html5Qrcode) { showResult(false, "The scanner library failed to load. Check your connection and reload."); return; }
+    scanner = new Html5Qrcode("reader");
+    scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 240, height: 240 } },
+      function (decodedText) { submitToken(decodedText.trim()); },
+      function () { /* ignore per-frame errors */ }
+    ).then(function () {
+      scanning = true;
+      document.getElementById("startBtn").disabled = true;
+      document.getElementById("stopBtn").disabled = false;
+      document.getElementById("cameraState").textContent = "Scanning… point the camera at the entrance QR code.";
+    }).catch(function (err) {
+      document.getElementById("cameraState").textContent = "Camera unavailable: " + err;
+      showResult(false, "Camera permission is required. Allow camera access, or use the entrance code form below.");
+    });
+  }
+
+  function stop() {
+    if (!scanner || !scanning) return;
+    scanner.stop().then(function () { scanner.clear(); scanning = false;
+      document.getElementById("startBtn").disabled = false;
+      document.getElementById("stopBtn").disabled = true;
+      document.getElementById("cameraState").textContent = "Camera stopped.";
+    }).catch(function () {});
+  }
+
+  document.getElementById("startBtn").addEventListener("click", start);
+  document.getElementById("stopBtn").addEventListener("click", stop);
+  document.getElementById("manualForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+    submitToken(document.getElementById("manualToken").value.trim());
+  });
+  start();
+})();
+</script>
+{% endblock %}
